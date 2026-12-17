@@ -41,15 +41,25 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Secret $v is not set"; exit 1; }
           done
           export LFTP_PASSWORD="$FTP_PASSWORD"
-          lftp -c "
-            set net:timeout 30;
-            set net:max-retries 5;
+          # Plain FTP, passive mode, PASV rather than EPSV, and only two
+          # uploads at a time, to stay under shared-hosting connection limits.
+          # The connection test prints the FTP conversation so a failure
+          # shows where it stops; lftp and GitHub both hide the password.
+          SETTINGS="
+            set net:timeout 20;
+            set net:max-retries 3;
             set net:reconnect-interval-base 5;
             set ftp:passive-mode true;
-            set ftp:ssl-allow true;
-            set ssl:verify-certificate false;
-            open --env-password -u \"$FTP_USERNAME\" \"$FTP_SERVER\";
-            mirror --reverse --verbose --parallel=4 --no-perms \
+            set ftp:prefer-epsv false;
+            set ftp:ssl-allow false;
+            open --env-password -u \"$FTP_USERNAME\" \"$FTP_SERVER\";"
+
+          echo "--- Connection test (protocol log; the password is hidden) ---"
+          lftp -d -c "$SETTINGS cls -1 \"$SERVER_DIR\"" 2>&1 | head -60
+
+          echo "--- Upload ---"
+          lftp -c "$SETTINGS
+            mirror --reverse --verbose --parallel=2 --no-perms \
               --exclude-glob .git* \
               --exclude-glob .github/ \
               --exclude-glob *.md \
