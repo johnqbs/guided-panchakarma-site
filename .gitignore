@@ -1,0 +1,3 @@
+config.local.php
+vendor/
+.DS_Store

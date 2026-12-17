@@ -1,0 +1,151 @@
+# The Guided Panchakarma Experience: website
+
+A static site (plain HTML, CSS and a little JavaScript) with a PHP form handler.
+No framework and no build step: upload the folder and it works.
+
+```
+index.html           landing page
+register.html        registration form (posts to send.php)
+thank-you.html       shown after a successful registration (noindex)
+404.html             "page not found" (noindex)
+send.php             form handler: validates, emails both organizers, emails the participant
+config.php           recipients and mail settings (no passwords)
+config.local.example.php   copy to config.local.php for passwords / overrides
+css/styles.css       all styles (mobile-first)
+js/main.js           small enhancements; every page works without it
+fonts/               self-hosted Cormorant Garamond and Inter (WOFF2, Latin subset)
+images/              photos: <name>.jpg originals + generated -640/-960/-1280/-1600 JPG and WebP
+favicon.svg, favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png, site.webmanifest
+robots.txt, sitemap.xml, .htaccess
+scripts/make-images.sh     regenerates image sizes, share image, Event crops and icons
+scripts/set-domain.sh      fills in [FINAL-DOMAIN] everywhere
+SEO_SUGGESTIONS.md   copy tweaks for the client to approve (none applied)
+LIGHTHOUSE.md        test results and known issues
+```
+
+## Working with GitHub
+
+This repository is the master copy of the site. Make changes here, not on the
+server, so every edit has a history and can be undone.
+
+- **Small text edits:** open the file on github.com, click the pencil icon,
+  edit, and commit. Or ask Claude to make the change; it will open a pull
+  request for you to review and merge.
+- **Bigger changes:** work on a branch, open a pull request, review the diff,
+  then merge into `main`.
+- **`main` is what goes live.** Until automatic deployment is set up, deploy by
+  downloading `main` (green **Code** button, then **Download ZIP**) and
+  uploading it as described in "Deploy" below.
+- **Never commit passwords.** `config.local.php` is git-ignored on purpose;
+  keep it only on the server. This repository is public, so anything committed
+  here can be read by anyone.
+
+Automatic deployment (each merge to `main` uploads the site) is not set up yet:
+it depends on the hosting provider.
+
+## Deploy
+
+1. Fill in the domain: `bash scripts/set-domain.sh yourdomain.com`
+   (updates canonical URLs, Open Graph, structured data, robots.txt and sitemap.xml).
+2. Edit `config.php`: set `$FROM_EMAIL` to an address on the site's own domain.
+3. Upload everything to the web root **except** `scripts/`, `README.md`,
+   `SEO_SUGGESTIONS.md`, `LIGHTHOUSE.md` and `.gitignore` (the `.htaccess` blocks
+   them anyway). Make sure `.htaccess` is uploaded; some FTP clients hide dotfiles.
+4. Test a registration (see "Email" below), then work through the launch checklist.
+
+The site assumes it is served from the domain root. In a subfolder, the pages
+still work, but change `ErrorDocument` and `RewriteBase` in `.htaccess` and the
+root-relative links in `404.html`.
+
+## Email
+
+`send.php` sends:
+- one notification to every address in `$RECIPIENTS` (Marisa and Eva), with all
+  fields in a table and **Reply-To set to the participant**;
+- the acknowledgment to the participant (subject "Your Guided Panchakarma
+  Journey Begins Here", HTML plus plain text, Reply-To both organizers).
+
+On success it redirects to `thank-you.html`; if the notification can't be sent,
+back to `register.html?error=1#form-error`, which shows both contact emails.
+
+**Default: PHP `mail()`.** Works on most shared hosts with no setup. Deliverability
+is much better if `$FROM_EMAIL` is on the site's domain and that domain has SPF/DKIM.
+
+**Recommended: SMTP via PHPMailer.**
+1. Install PHPMailer, either `composer require phpmailer/phpmailer` in the site
+   folder, or download it from https://github.com/PHPMailer/PHPMailer and copy its
+   `src/` folder to `lib/PHPMailer/src/`.
+2. Copy `config.local.example.php` to `config.local.php` and fill in the SMTP
+   host, port, user and password (or set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`…
+   as environment variables). Never commit `config.local.php`.
+
+**Spam protection:** a hidden honeypot field, and a minimum of 3 seconds between
+page load and submit (stamped by JavaScript). Bots that trip either are sent to
+the thank-you page without any email being sent. Visitors with JavaScript off
+skip the timing check; their notification says so.
+
+**Testing safely:** in `config.local.php` set `$RECIPIENTS = ['you@example.com'];`
+so test registrations don't reach the organizers. Errors are written to the PHP
+error log with the prefix `[registration]`.
+
+## Replacing the photos
+
+1. Replace `images/<name>.jpg` with the real photo, **keeping the file name**
+   (largest size you have, ideally 1600px+ on the long edge; portraits square).
+2. Run `bash scripts/make-images.sh` (needs ImageMagick with WebP support).
+   It regenerates every size, `og-image.jpg`, the Event crops and the icons.
+   Photos are never enlarged: if a photo is narrower than a size, that size is
+   saved at the photo's own width.
+3. Check the `alt` text in `index.html` still describes the new photo.
+
+The current images are illustrated placeholders, 1000px wide at most, so the
+1280 and 1600 files are currently the same as the 1000px original.
+
+| File | Used for |
+|---|---|
+| kerala-misty-hills-sunrise | opening screen, share image, Event crops |
+| kerala-backwaters-morning | What is Panchakarma? and the registration page |
+| ayurvedic-oil-and-herbs | What makes this experience different? |
+| ayurvedic-spices-cooking | Your journey at a glance |
+| ayurvedic-herb-leaves | Learn |
+| rasayana-villa-kerala | Experience, gallery |
+| morning-herbal-tea-ritual | Integrate |
+| rasayana-ayurveda-centre-villas | Where you will stay |
+| rasayana-garden-pathway, ayurvedic-treatment-room-lamp | gallery |
+| marisa-toriggino, eva-madhavan | portraits |
+| western-ghats-kerala-landscape | Your investment |
+| lotus-pond-kerala | FAQ |
+| kerala-palms-sunset | Contact |
+
+## Editing text
+
+Text lives directly in the HTML files. When you change `css/styles.css` or
+`js/main.js`, bump the `?v=1` on their links in every HTML file so browsers
+fetch the new version (they are cached for a year).
+
+## Placeholders and guesses (get from the client)
+
+| Placeholder | Where |
+|---|---|
+| `[FINAL-DOMAIN]` | all pages, robots.txt, sitemap.xml (use `scripts/set-domain.sh`) |
+| `no-reply@yourdomain.com` | config.php `$FROM_EMAIL` |
+| `[ADDRESS]`, `[TOWN]`, `[POSTCODE]` of Rasayana | index.html structured data |
+| `[SOCIAL PROFILE URL]` ×2 | index.html structured data, organizer `sameAs` (delete the entry if they have none) |
+| `[LAUNCH-DATE]` | index.html structured data, `offers.validFrom` (YYYY-MM-DD) |
+| `http://` links to rasayanaayurveda.co.in, shelteringskys.com, thecompassionateayurvedist.com | kept as http because https could not be checked from the build machine; switch to https if those sites support it |
+| `© 2026` | footer, copied from the mock |
+
+## Launch checklist
+
+1. Replace `[FINAL-DOMAIN]` and the other placeholders above, and swap in real
+   photos (rerun `scripts/make-images.sh`).
+2. Validate the HTML (https://validator.w3.org), the structured data
+   (https://search.google.com/test/rich-results and https://validator.schema.org)
+   and run Lighthouse on mobile and desktop.
+3. Send a test registration and confirm both organizers and the participant get their email.
+4. Add the site to Google Search Console and Bing Webmaster Tools, then submit `sitemap.xml`.
+5. Ask both practitioners to link to the page from their sites, with descriptive
+   anchor text such as "Guided Panchakarma Retreat in Kerala". For a new page,
+   these links are the biggest single ranking help.
+6. After the retreat, keep the page live and update the dates. If it's cancelled
+   or postponed, set the Event's `eventStatus` to match.
