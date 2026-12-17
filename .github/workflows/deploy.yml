@@ -27,15 +27,15 @@ jobs:
 
       # Uploads every site file (lftp retries dropped connections). Nothing on
       # the server is ever deleted, so config.local.php and lib/PHPMailer stay.
-      # Main Hostinger FTP account: public_html/. If you made an FTP account
-      # whose directory is already public_html, set the repository variable
-      # FTP_SERVER_DIR to ./
+      # Hostinger FTP accounts open inside public_html already, so the default
+      # target is the FTP account's own folder (./). To upload somewhere else,
+      # set the repository variable FTP_SERVER_DIR, e.g. to subfolder/
       - name: Upload over FTP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          SERVER_DIR: ${{ vars.FTP_SERVER_DIR || 'public_html/' }}
+          SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
         run: |
           for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
             [ -n "${!v}" ] || { echo "::error::Secret $v is not set"; exit 1; }
@@ -60,6 +60,7 @@ jobs:
           echo "--- Upload ---"
           lftp -c "$SETTINGS
             mirror --reverse --verbose --parallel=2 --no-perms \
+              --exclude-glob .git/ \
               --exclude-glob .git* \
               --exclude-glob .github/ \
               --exclude-glob *.md \

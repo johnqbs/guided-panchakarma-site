@@ -57,15 +57,16 @@ repository has to be deleted from the server by hand (hPanel File Manager).
    - `FTP_SERVER`: the FTP IP or hostname (no `ftp://`)
    - `FTP_USERNAME`: the FTP username
    - `FTP_PASSWORD`: the FTP password
-3. The workflow uploads into `public_html/`, which is correct for the main FTP
-   account. If you instead created an FTP account whose directory is already
-   `public_html`, add a repository **variable** (Variables tab, same page)
-   named `FTP_SERVER_DIR` with the value `./`.
+3. The workflow uploads into the FTP account's own folder, which on Hostinger
+   is already `public_html` (the log shows `"/public_html" is the current
+   directory`). To upload somewhere else, add a repository **variable**
+   (Variables tab, same page) named `FTP_SERVER_DIR`, e.g. `subfolder/`.
 4. Start the first deploy: **Actions → Deploy to Hostinger → Run workflow**.
    Each run uploads the whole site (about 25 MB, a few minutes).
 
 If a run fails, open it in the **Actions** tab: a login error means a secret is
 wrong; "550" or "no such directory" means the folder in step 3 is wrong.
+The run's "Connection test" section shows the FTP conversation.
 
 Secrets stay hidden in GitHub, even though this repository is public.
 
