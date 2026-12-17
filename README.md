@@ -33,22 +33,49 @@ server, so every edit has a history and can be undone.
   request for you to review and merge.
 - **Bigger changes:** work on a branch, open a pull request, review the diff,
   then merge into `main`.
-- **`main` is what goes live.** Until automatic deployment is set up, deploy by
-  downloading `main` (green **Code** button, then **Download ZIP**) and
-  uploading it as described in "Deploy" below.
+- **`main` is what goes live.** Every change merged into `main` is uploaded to
+  Hostinger automatically (see "Automatic deployment to Hostinger" below).
 - **Never commit passwords.** `config.local.php` is git-ignored on purpose;
   keep it only on the server. This repository is public, so anything committed
   here can be read by anyone.
 
-Automatic deployment (each merge to `main` uploads the site) is not set up yet:
-it depends on the hosting provider.
+## Automatic deployment to Hostinger
+
+`.github/workflows/deploy.yml` uploads the site over FTP whenever `main`
+changes. Only changed files are sent. It skips `.github/`, the `.md` files,
+`scripts/` and `config.local.php`, and it never deletes files it didn't upload,
+so `config.local.php` and `lib/PHPMailer` on the server are safe.
+
+**One-time setup**
+
+1. In Hostinger's hPanel, open the website, then **Files → FTP Accounts**.
+   Note the **FTP IP** (or hostname) and **FTP username**. If you don't know
+   the password, click **Change FTP password** and set a new one.
+2. In GitHub, open this repository's **Settings → Secrets and variables →
+   Actions** and click **New repository secret** three times:
+   - `FTP_SERVER`: the FTP IP or hostname (no `ftp://`)
+   - `FTP_USERNAME`: the FTP username
+   - `FTP_PASSWORD`: the FTP password
+3. The workflow uploads into `public_html/`, which is correct for the main FTP
+   account. If you instead created an FTP account whose directory is already
+   `public_html`, add a repository **variable** (Variables tab, same page)
+   named `FTP_SERVER_DIR` with the value `./`.
+4. Start the first deploy: **Actions → Deploy to Hostinger → Run workflow**.
+   The first run uploads everything (a few minutes); later runs only send
+   what changed.
+
+If a run fails, open it in the **Actions** tab: a login error means a secret is
+wrong; "550" or "no such directory" means the folder in step 3 is wrong.
+
+Secrets stay hidden in GitHub, even though this repository is public.
 
 ## Deploy
 
 1. Fill in the domain: `bash scripts/set-domain.sh yourdomain.com`
    (updates canonical URLs, Open Graph, structured data, robots.txt and sitemap.xml).
 2. Edit `config.php`: set `$FROM_EMAIL` to an address on the site's own domain.
-3. Upload everything to the web root **except** `scripts/`, `README.md`,
+3. Merge into `main` and the workflow uploads it. To upload by hand
+   instead, copy everything to the web root **except** `scripts/`, `README.md`,
    `SEO_SUGGESTIONS.md`, `LIGHTHOUSE.md` and `.gitignore` (the `.htaccess` blocks
    them anyway). Make sure `.htaccess` is uploaded; some FTP clients hide dotfiles.
 4. Test a registration (see "Email" below), then work through the launch checklist.
