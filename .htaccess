@@ -30,7 +30,7 @@ AddDefaultCharset utf-8
 ErrorDocument 404 /404.html
 
 # Keep settings, docs and tooling off the web.
-<FilesMatch "^(config(\.local)?(\.example)?\.php|README\.md|SEO_SUGGESTIONS\.md|LIGHTHOUSE\.md|\.gitignore|composer\.(json|lock))$">
+<FilesMatch "^(config(\.local)?(\.example)?\.php|README\.md|SEO_SUGGESTIONS\.md|LIGHTHOUSE\.md|\.gitignore|composer\.(json|lock)|\.ftp-deploy-sync-state\.json)$">
   Require all denied
 </FilesMatch>
 <IfModule mod_rewrite.c>
