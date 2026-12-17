@@ -22,25 +22,38 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Only files that changed since the last deploy are uploaded (tracked in
-      # .ftp-deploy-sync-state.json on the server). Files that were never
-      # uploaded by this workflow, such as config.local.php or lib/PHPMailer,
-      # are never touched or deleted.
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      # Uploads every site file (lftp retries dropped connections). Nothing on
+      # the server is ever deleted, so config.local.php and lib/PHPMailer stay.
+      # Main Hostinger FTP account: public_html/. If you made an FTP account
+      # whose directory is already public_html, set the repository variable
+      # FTP_SERVER_DIR to ./
       - name: Upload over FTP
-        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          # Main Hostinger FTP account: public_html/. If you made an FTP
-          # account whose directory is already public_html, set the
-          # repository variable FTP_SERVER_DIR to ./
-          server-dir: ${{ vars.FTP_SERVER_DIR || 'public_html/' }}
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .github/**
-            *.md
-            scripts/**
-            config.local.php
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          SERVER_DIR: ${{ vars.FTP_SERVER_DIR || 'public_html/' }}
+        run: |
+          for v in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::Secret $v is not set"; exit 1; }
+          done
+          export LFTP_PASSWORD="$FTP_PASSWORD"
+          lftp -c "
+            set net:timeout 30;
+            set net:max-retries 5;
+            set net:reconnect-interval-base 5;
+            set ftp:passive-mode true;
+            set ftp:ssl-allow true;
+            set ssl:verify-certificate false;
+            open --env-password -u \"$FTP_USERNAME\" \"$FTP_SERVER\";
+            mirror --reverse --verbose --parallel=4 --no-perms \
+              --exclude-glob .git* \
+              --exclude-glob .github/ \
+              --exclude-glob *.md \
+              --exclude-glob scripts/ \
+              --exclude-glob config.local.php \
+              ./ \"$SERVER_DIR\"
+          "

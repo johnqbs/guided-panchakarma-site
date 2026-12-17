@@ -41,10 +41,12 @@ server, so every edit has a history and can be undone.
 
 ## Automatic deployment to Hostinger
 
-`.github/workflows/deploy.yml` uploads the site over FTP whenever `main`
-changes. Only changed files are sent. It skips `.github/`, the `.md` files,
-`scripts/` and `config.local.php`, and it never deletes files it didn't upload,
-so `config.local.php` and `lib/PHPMailer` on the server are safe.
+`.github/workflows/deploy.yml` uploads the site over FTP (using `lftp`, which
+retries dropped connections and uses FTPS when the server offers it) whenever
+`main` changes. It skips `.github/`, the `.md` files, `scripts/` and
+`config.local.php`, and it never deletes anything on the server, so
+`config.local.php` and `lib/PHPMailer` there are safe. A file removed from the
+repository has to be deleted from the server by hand (hPanel File Manager).
 
 **One-time setup**
 
@@ -61,8 +63,7 @@ so `config.local.php` and `lib/PHPMailer` on the server are safe.
    `public_html`, add a repository **variable** (Variables tab, same page)
    named `FTP_SERVER_DIR` with the value `./`.
 4. Start the first deploy: **Actions → Deploy to Hostinger → Run workflow**.
-   The first run uploads everything (a few minutes); later runs only send
-   what changed.
+   Each run uploads the whole site (about 25 MB, a few minutes).
 
 If a run fails, open it in the **Actions** tab: a login error means a secret is
 wrong; "550" or "no such directory" means the folder in step 3 is wrong.
